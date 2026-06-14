@@ -386,7 +386,12 @@ export default function TripDetail() {
                             {approval.escalateReason && (
                               <p className="text-sm text-warning-600 mt-2 p-3 bg-warning-50 rounded-lg border border-warning-100 flex items-start gap-2">
                                 <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
-                                {approval.escalateReason}
+                                <span>
+                                  {approval.escalateReason}
+                                  {approval.escalatedAt && (
+                                    <span className="block mt-1 text-warning-500">升级时间：{formatDateTime(approval.escalatedAt)}</span>
+                                  )}
+                                </span>
                               </p>
                             )}
                             {approval.comment && (
@@ -436,11 +441,11 @@ export default function TripDetail() {
                   approvals.forEach(a => {
                     if (a.status === 'escalated') {
                       events.push({
-                        time: a.approvedAt || a.createdAt,
+                        time: a.escalatedAt || a.approvedAt || a.createdAt,
                         dotColor: 'bg-warning-400',
                         icon: '⚠',
                         title: '审批超时升级',
-                        detail: a.escalateReason,
+                        detail: a.escalateReason + (a.escalatedAt ? `\n升级时间：${formatDateTime(a.escalatedAt)}` : ''),
                       });
                     } else if (a.status === 'approved') {
                       events.push({
@@ -448,6 +453,7 @@ export default function TripDetail() {
                         dotColor: 'bg-success-500',
                         icon: '✅',
                         title: `${a.approverName} 审批通过`,
+                        detail: a.comment,
                       });
                     } else if (a.status === 'rejected') {
                       events.push({
@@ -456,6 +462,14 @@ export default function TripDetail() {
                         icon: '❌',
                         title: '审批驳回',
                         detail: a.comment,
+                      });
+                    } else if (a.status === 'pending' && a.escalated) {
+                      events.push({
+                        time: a.escalatedAt || a.createdAt,
+                        dotColor: 'bg-primary-500',
+                        icon: '🔄',
+                        title: `${a.approverName} 接手审批（升级）`,
+                        detail: a.escalateReason,
                       });
                     }
                   });

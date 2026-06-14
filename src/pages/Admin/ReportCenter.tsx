@@ -231,9 +231,12 @@ export default function ReportCenter() {
     lines.push('======= 三、节约分析 =======');
     lines.push('节约类型,金额（元）,占总费用比例（%）,说明');
     const totalCostDenom = report.totalCost > 0 ? report.totalCost : 1;
-    lines.push(`政策合规节约,${report.savings.policySavings.toFixed(2)},${(report.savings.policySavings / totalCostDenom * 100).toFixed(2)},通过执行差旅政策（舱位/星级/提前预订等）实现`);
-    lines.push(`智能推荐节约,${report.savings.recommendationSavings.toFixed(2)},${(report.savings.recommendationSavings / totalCostDenom * 100).toFixed(2)},通过智能推荐算法选择高性价比选项实现`);
-    lines.push(`总节约金额,${report.savings.totalSavings.toFixed(2)},${(report.savings.totalSavings / totalCostDenom * 100).toFixed(2)},合计节约`);
+    const pctPolicy = report.savings.policySavings > 0 ? (report.savings.policySavings / totalCostDenom * 100).toFixed(2) : '0.00';
+    const pctRecommend = report.savings.recommendationSavings > 0 ? (report.savings.recommendationSavings / totalCostDenom * 100).toFixed(2) : '0.00';
+    const pctTotal = report.savings.totalSavings > 0 ? (report.savings.totalSavings / totalCostDenom * 100).toFixed(2) : '0.00';
+    lines.push(`政策合规节约,${report.savings.policySavings.toFixed(2)},${pctPolicy},通过执行差旅政策（舱位/星级/提前预订等）实现`);
+    lines.push(`智能推荐节约,${report.savings.recommendationSavings.toFixed(2)},${pctRecommend},通过智能推荐算法选择高性价比选项实现`);
+    lines.push(`总节约金额,${report.savings.totalSavings.toFixed(2)},${pctTotal},合计节约`);
     lines.push('');
 
     lines.push('======= 四、审批时效排名 =======');
@@ -346,7 +349,7 @@ tr:nth-child(even) td{background:#fafbfc}
 <div class="savings-grid">
   <div class="saving-card saving-policy"><div>📋 政策合规节约</div><div class="val">${formatCurrency(report.savings.policySavings)}</div><div style="font-size:12px;opacity:0.8">执行差旅标准带来的成本降低</div></div>
   <div class="saving-card saving-recommend"><div>🎯 智能推荐节约</div><div class="val">${formatCurrency(report.savings.recommendationSavings)}</div><div style="font-size:12px;opacity:0.8">AI 推荐高性价比选项带来的节约</div></div>
-  <div class="saving-card saving-total"><div>🏆 本期总节约</div><div class="val">${formatCurrency(report.savings.totalSavings)}</div><div style="font-size:12px;opacity:0.8">较预算节省占比 ${((report.savings.totalSavings / (report.totalCost + report.savings.totalSavings)) * 100).toFixed(1)}%</div></div>
+  <div class="saving-card saving-total"><div>🏆 本期总节约</div><div class="val">${formatCurrency(report.savings.totalSavings)}</div><div style="font-size:12px;opacity:0.8">较预算节省占比 ${(report.totalCost + report.savings.totalSavings) > 0 ? ((report.savings.totalSavings / (report.totalCost + report.savings.totalSavings)) * 100).toFixed(1) : '0.0'}%</div></div>
 </div>
 
 <h2>🏢 三、部门支出明细</h2>

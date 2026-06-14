@@ -66,6 +66,7 @@ export interface ApprovalRecord {
   escalateReason?: string;
   escalatedFrom?: string;
   escalatedTo?: string;
+  escalatedAt?: string;
   deadline?: string;
 }
 

@@ -55,6 +55,14 @@ export default function TripRecommend() {
     });
   }, [hotels, trip]);
 
+  const availableCabins = useMemo(() => [...new Set(matchedFlights.map(f => f.cabin))], [matchedFlights]);
+  const availableAirlines = useMemo(() => [...new Set(matchedFlights.map(f => f.airline))], [matchedFlights]);
+  const availableStars = useMemo(() => [...new Set(matchedHotels.map(h => h.star))].sort((a, b) => b - a), [matchedHotels]);
+
+  const toggleCabin = (cabin: string) => setCabinFilter(prev => prev.includes(cabin) ? prev.filter(c => c !== cabin) : [...prev, cabin]);
+  const toggleAirline = (airline: string) => setAirlineFilter(prev => prev.includes(airline) ? prev.filter(a => a !== airline) : [...prev, airline]);
+  const toggleStar = (star: number) => setStarFilter(prev => prev.includes(star) ? prev.filter(s => s !== star) : [...prev, star]);
+
   const sortedFlights = useMemo(() => {
     let list = [...matchedFlights].filter(f => 
       f.price >= priceRange[0] && f.price <= priceRange[1]
@@ -180,44 +188,50 @@ export default function TripRecommend() {
 
               {activeTab === 'flight' && (
                 <>
-                  <div>
-                    <label className="text-sm text-neutral-500 mb-2 block">舱位</label>
-                    <div className="space-y-2">
-                      {['经济舱', '商务舱', '头等舱'].map(cabin => (
-                        <label key={cabin} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
-                          <input type="checkbox" className="rounded text-primary-500" />
-                          {cabin}
-                        </label>
-                      ))}
+                  {availableCabins.length > 0 && (
+                    <div>
+                      <label className="text-sm text-neutral-500 mb-2 block">舱位</label>
+                      <div className="space-y-2">
+                        {availableCabins.map(cabin => (
+                          <label key={cabin} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+                            <input type="checkbox" checked={cabinFilter.includes(cabin)} onChange={() => toggleCabin(cabin)} className="rounded text-primary-500" />
+                            {cabin}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <label className="text-sm text-neutral-500 mb-2 block">航空公司</label>
-                    <div className="space-y-2">
-                      {['中国国航', '东方航空', '南方航空', '海南航空'].map(airline => (
-                        <label key={airline} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
-                          <input type="checkbox" className="rounded text-primary-500" />
-                          {airline}
-                        </label>
-                      ))}
+                  )}
+                  {availableAirlines.length > 0 && (
+                    <div>
+                      <label className="text-sm text-neutral-500 mb-2 block">航空公司</label>
+                      <div className="space-y-2">
+                        {availableAirlines.map(airline => (
+                          <label key={airline} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+                            <input type="checkbox" checked={airlineFilter.includes(airline)} onChange={() => toggleAirline(airline)} className="rounded text-primary-500" />
+                            {airline}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </>
               )}
 
               {activeTab === 'hotel' && (
                 <>
-                  <div>
-                    <label className="text-sm text-neutral-500 mb-2 block">星级</label>
-                    <div className="space-y-2">
-                      {[5, 4, 3].map(star => (
-                        <label key={star} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
-                          <input type="checkbox" className="rounded text-primary-500" />
-                          {getHotelStar(star)}
-                        </label>
-                      ))}
+                  {availableStars.length > 0 && (
+                    <div>
+                      <label className="text-sm text-neutral-500 mb-2 block">星级</label>
+                      <div className="space-y-2">
+                        {availableStars.map(star => (
+                          <label key={star} className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+                            <input type="checkbox" checked={starFilter.includes(star)} onChange={() => toggleStar(star)} className="rounded text-primary-500" />
+                            {getHotelStar(star)}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div>
                     <label className="text-sm text-neutral-500 mb-2 block">设施</label>
                     <div className="space-y-2">

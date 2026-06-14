@@ -283,6 +283,7 @@ export const useAppStore = create<AppState>()(
 
       checkAndEscalateApprovals: () => {
         const now = new Date();
+        const escalateTime = now.toISOString();
         const pendingApprovals = get().approvals.filter(
           a => a.status === 'pending' && a.deadline && new Date(a.deadline) < now
         );
@@ -300,12 +301,12 @@ export const useAppStore = create<AppState>()(
           );
           if (!nextApprover) return;
           
-          const escalateReason = `审批超时升级：原审批人${approval.approverName}超过24小时未处理，自动升级至上级`;
+          const escalateReason = `审批超时升级：${trip.userName}的${trip.destination}出差申请，原审批人${approval.approverName}超过24小时未处理，已于${escalateTime.replace('T', ' ').slice(0, 19)}自动升级至${nextApprover.name}（${nextApprover.role === 'finance' ? '财务' : 'CEO'}）审批`;
           
           set((state) => ({
             approvals: state.approvals.map(a =>
               a.id === approval.id
-                ? { ...a, status: 'escalated' as const, isTimeout: true, escalated: true, escalateReason, escalatedTo: nextApprover.id, escalatedFrom: approval.approverId }
+                ? { ...a, status: 'escalated' as const, isTimeout: true, escalated: true, escalateReason, escalatedTo: nextApprover.id, escalatedFrom: approval.approverId, escalatedAt: escalateTime }
                 : a
             ),
           }));
@@ -324,6 +325,7 @@ export const useAppStore = create<AppState>()(
             escalated: true,
             escalatedFrom: approval.approverId,
             escalateReason,
+            escalatedAt: escalateTime,
           };
           set((state) => ({
             approvals: [...state.approvals, newApproval],
@@ -337,8 +339,8 @@ export const useAppStore = create<AppState>()(
             userId: nextApprover.id,
             type: 'approval_update',
             title: '【升级】待您审批',
-            content: `${trip.userName}的${trip.destination}申请因超时自动升级，请尽快审批。原因：${escalateReason}`,
-            time: now.toISOString(),
+            content: escalateReason,
+            time: escalateTime,
             isRead: false,
             icon: 'AlertTriangle',
           });
@@ -348,8 +350,8 @@ export const useAppStore = create<AppState>()(
             userId: approval.approverId,
             type: 'approval_update',
             title: '审批超时已升级',
-            content: `您负责的${trip.userName}${trip.destination}出差申请因超过24小时未处理，已自动升级至${nextApprover.name}。原因：${escalateReason}`,
-            time: now.toISOString(),
+            content: escalateReason,
+            time: escalateTime,
             isRead: false,
             icon: 'AlertTriangle',
           });
@@ -359,8 +361,8 @@ export const useAppStore = create<AppState>()(
             userId: trip.userId,
             type: 'approval_update',
             title: '审批超时已升级',
-            content: `您的${trip.destination}申请因${approval.approverName}未及时处理，已自动升级至${nextApprover.name}审批。`,
-            time: now.toISOString(),
+            content: escalateReason,
+            time: escalateTime,
             isRead: false,
             icon: 'Clock',
           });

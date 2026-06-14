@@ -237,10 +237,10 @@ export default function AdminDashboard() {
   const funnelOption = {
     tooltip: { trigger: 'item', backgroundColor: 'rgba(255, 255, 255, 0.95)', borderColor: '#E5E6EB', textStyle: { color: '#4E5969' } },
     series: [{ name: '审批时效', type: 'funnel', left: '10%', top: 10, bottom: 10, width: '80%', min: 0, max: 100, minSize: '0%', maxSize: '100%', sort: 'descending', gap: 2, label: { show: true, position: 'inside', color: '#fff', fontSize: 12 }, labelLine: { show: false }, itemStyle: { borderColor: '#fff', borderWidth: 1 }, data: [
-      { value: 100, name: '提交申请', itemStyle: { color: '#165DFF' } },
-      { value: Math.max(40, 100 - filteredApprovals.filter(a => a.status === 'rejected').length * 2), name: '经理审批', itemStyle: { color: '#4096FF' } },
-      { value: Math.max(30, 80 - stats.pendingApprovals), name: '财务审批', itemStyle: { color: '#7CB7FF' } },
-      { value: Math.max(20, Math.round(stats.approvalRate * 0.7)), name: '完成预订', itemStyle: { color: '#B9DCFF' } },
+      { value: filteredApprovals.length > 0 ? 100 : 0, name: `提交申请（${filteredTrips.length}）`, itemStyle: { color: '#165DFF' } },
+      { value: filteredApprovals.length > 0 ? Math.round((filteredApprovals.filter(a => a.status === 'approved' || a.status === 'escalated' || a.status === 'pending').length / filteredApprovals.length) * 100) : 0, name: `经理审批（${filteredApprovals.filter(a => a.level === 1).length}）`, itemStyle: { color: '#4096FF' } },
+      { value: filteredApprovals.filter(a => a.level >= 2).length > 0 ? Math.round((filteredApprovals.filter(a => a.level >= 2 && (a.status === 'approved' || a.status === 'pending')).length / filteredApprovals.filter(a => a.level >= 2).length) * 100) : 0, name: `财务审批（${filteredApprovals.filter(a => a.level === 2).length}）`, itemStyle: { color: '#7CB7FF' } },
+      { value: stats.approvalRate, name: `完成预订（${filteredApprovals.filter(a => a.status === 'approved').length}）`, itemStyle: { color: '#B9DCFF' } },
     ] }],
   };
 
