@@ -40,10 +40,12 @@ interface AppState {
   
   addTrip: (trip: Omit<TripApplication, 'id' | 'createdAt' | 'updatedAt'>) => TripApplication;
   updateTripStatus: (tripId: string, status: TripApplication['status']) => void;
+  bookTrip: (tripId: string, flight: Flight, hotel: Hotel, totalCost: number) => void;
   
   addApproval: (approval: Omit<ApprovalRecord, 'id'>) => void;
   approveTrip: (tripId: string, approverId: string, level: number, comment?: string) => void;
   rejectTrip: (tripId: string, approverId: string, level: number, comment: string) => void;
+  checkAndEscalateApprovals: () => void;
   
   getPendingApprovals: (approverId: string) => ApprovalRecord[];
   getTripApprovals: (tripId: string) => ApprovalRecord[];
@@ -52,10 +54,12 @@ interface AppState {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: (userId: string) => void;
   getUnreadCount: (userId: string) => number;
+  addNotification: (notification: Omit<Notification, 'id'>) => void;
   
   addReimbursement: (reimburse: Omit<Reimbursement, 'id' | 'submittedAt'>) => Reimbursement;
   getMyReimbursements: (userId: string) => Reimbursement[];
-  updateReimburseStatus: (id: string, status: Reimbursement['status']) => void;
+  updateReimburseStatus: (id: string, status: Reimbursement['status'], reviewReason?: string) => void;
+  smartAuditReimbursement: (reimburseId: string) => { pass: boolean; reason?: string };
   
   getRecommendedFlights: (origin: string, destination: string, date: string) => Flight[];
   getRecommendedHotels: (destination: string, checkIn: string, checkOut: string) => Hotel[];
@@ -123,8 +127,44 @@ export const useAppStore = create<AppState>()(
         }));
       },
 
+      bookTrip: (tripId, flight, hotel, totalCost) => {
+        const now = new Date().toISOString();
+        set((state) => ({
+          trips: state.trips.map(t => 
+            t.id === tripId ? { 
+              ...t, 
+              status: 'booked', 
+              bookedFlight: flight, 
+              bookedHotel: hotel,
+              bookedTotalCost: totalCost,
+              bookedAt: now,
+              updatedAt: now 
+            } : t
+          ),
+        }));
+        const trip = get().trips.find(t => t.id === tripId);
+        if (trip) {
+          get().addNotification({
+            tripId,
+            userId: trip.userId,
+            type: 'system',
+            title: '预订成功',
+            content: `您的${trip.destination}行程已预订成功，航班${flight.flightNo}，酒店${hotel.name}`,
+            time: now,
+            isRead: false,
+            icon: 'Ticket',
+          });
+        }
+      },
+
       addApproval: (approval) => {
-        const newApproval = { ...approval, id: `appr-${Date.now()}` };
+        const now = new Date();
+        const deadline = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+        const newApproval = { 
+          ...approval, 
+          id: `appr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          deadline: deadline.toISOString(),
+        };
         set((state) => ({ approvals: [...state.approvals, newApproval] }));
       },
       
@@ -153,8 +193,9 @@ export const useAppStore = create<AppState>()(
             nextLevel === 2 ? u.role === 'finance' : u.role === 'ceo'
           );
           if (nextApprover) {
+            const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
             const nextApproval: ApprovalRecord = {
-              id: `appr-${Date.now()}`,
+              id: `appr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               tripId,
               approverId: nextApprover.id,
               approverName: nextApprover.name,
@@ -162,6 +203,7 @@ export const useAppStore = create<AppState>()(
               level: nextLevel,
               status: 'pending',
               createdAt: now,
+              deadline: deadline.toISOString(),
             };
             set((state) => ({
               approvals: [...state.approvals, nextApproval],
@@ -169,6 +211,16 @@ export const useAppStore = create<AppState>()(
                 t.id === tripId ? { ...t, currentApprovalLevel: nextLevel, updatedAt: now } : t
               ),
             }));
+            get().addNotification({
+              tripId,
+              userId: nextApprover.id,
+              type: 'approval_update',
+              title: '待您审批',
+              content: `${trip.userName}提交的${trip.destination}出差申请待您审批，请及时处理。`,
+              time: now,
+              isRead: false,
+              icon: 'FileCheck',
+            });
           }
         } else {
           set((state) => ({
@@ -176,6 +228,16 @@ export const useAppStore = create<AppState>()(
               t.id === tripId ? { ...t, status: 'approved', updatedAt: now } : t
             ),
           }));
+          get().addNotification({
+            tripId,
+            userId: trip.userId,
+            type: 'approval_update',
+            title: '出差申请已通过',
+            content: `您的${trip.destination}出差申请已审批通过，请前往预订机票酒店。`,
+            time: now,
+            isRead: false,
+            icon: 'CheckCircle',
+          });
         }
       },
       
@@ -191,6 +253,94 @@ export const useAppStore = create<AppState>()(
             t.id === tripId ? { ...t, status: 'rejected', updatedAt: now } : t
           ),
         }));
+        const trip = get().trips.find(t => t.id === tripId);
+        if (trip) {
+          get().addNotification({
+            tripId,
+            userId: trip.userId,
+            type: 'approval_update',
+            title: '出差申请已驳回',
+            content: `您的${trip.destination}出差申请被驳回，原因：${comment}`,
+            time: now,
+            isRead: false,
+            icon: 'XCircle',
+          });
+        }
+      },
+
+      checkAndEscalateApprovals: () => {
+        const now = new Date();
+        const pendingApprovals = get().approvals.filter(
+          a => a.status === 'pending' && a.deadline && new Date(a.deadline) < now
+        );
+        
+        pendingApprovals.forEach(approval => {
+          const trip = get().trips.find(t => t.id === approval.tripId);
+          if (!trip || trip.status !== 'pending') return;
+          
+          const currentLevel = approval.level;
+          if (currentLevel >= 3) return;
+          
+          const nextLevel = currentLevel + 1;
+          const nextApprover = mockUsers.find(u => 
+            nextLevel === 2 ? u.role === 'finance' : u.role === 'ceo'
+          );
+          if (!nextApprover) return;
+          
+          const escalateReason = `审批超时升级：原审批人${approval.approverName}超过24小时未处理，自动升级至上级`;
+          
+          set((state) => ({
+            approvals: state.approvals.map(a =>
+              a.id === approval.id
+                ? { ...a, status: 'escalated' as const, isTimeout: true, escalated: true, escalateReason, escalatedTo: nextApprover.id, escalatedFrom: approval.approverId }
+                : a
+            ),
+          }));
+          
+          const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
+          const newApproval: ApprovalRecord = {
+            id: `appr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            tripId: approval.tripId,
+            approverId: nextApprover.id,
+            approverName: nextApprover.name,
+            approverRole: nextApprover.role,
+            level: nextLevel,
+            status: 'pending',
+            createdAt: now.toISOString(),
+            deadline: deadline.toISOString(),
+            escalated: true,
+            escalatedFrom: approval.approverId,
+            escalateReason,
+          };
+          set((state) => ({
+            approvals: [...state.approvals, newApproval],
+            trips: state.trips.map(t =>
+              t.id === approval.tripId ? { ...t, currentApprovalLevel: nextLevel, updatedAt: now.toISOString() } : t
+            ),
+          }));
+          
+          get().addNotification({
+            tripId: approval.tripId,
+            userId: nextApprover.id,
+            type: 'approval_update',
+            title: '【升级】待您审批',
+            content: `${trip.userName}的${trip.destination}申请因超时自动升级，请尽快审批。原因：${escalateReason}`,
+            time: now.toISOString(),
+            isRead: false,
+            icon: 'AlertTriangle',
+          });
+          
+          get().addNotification({
+            tripId: approval.tripId,
+            userId: trip.userId,
+            type: 'approval_update',
+            title: '审批超时已升级',
+            content: `您的${trip.destination}申请因${approval.approverName}未及时处理，已自动升级至${nextApprover.name}审批。`,
+            time: now.toISOString(),
+            isRead: false,
+            icon: 'Clock',
+          });
+        });
       },
 
       getPendingApprovals: (approverId) => {
@@ -227,6 +377,14 @@ export const useAppStore = create<AppState>()(
         return get().notifications.filter(n => n.userId === userId && !n.isRead).length;
       },
 
+      addNotification: (notification) => {
+        const newNotification: Notification = {
+          ...notification,
+          id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        };
+        set((state) => ({ notifications: [newNotification, ...state.notifications] }));
+      },
+
       addReimbursement: (reimburseData) => {
         const newReimburse: Reimbursement = {
           ...reimburseData,
@@ -234,6 +392,16 @@ export const useAppStore = create<AppState>()(
           submittedAt: new Date().toISOString(),
         };
         set((state) => ({ reimbursements: [newReimburse, ...state.reimbursements] }));
+        
+        setTimeout(() => {
+          const result = get().smartAuditReimbursement(newReimburse.id);
+          if (result.pass) {
+            get().updateReimburseStatus(newReimburse.id, 'auto_approved');
+          } else {
+            get().updateReimburseStatus(newReimburse.id, 'manual_review', result.reason);
+          }
+        }, 1500);
+        
         return newReimburse;
       },
       
@@ -241,15 +409,97 @@ export const useAppStore = create<AppState>()(
         return get().reimbursements.filter(r => r.userId === userId);
       },
       
-      updateReimburseStatus: (id, status) => {
+      updateReimburseStatus: (id, status, reviewReason) => {
         const now = new Date().toISOString();
         set((state) => ({
           reimbursements: state.reimbursements.map(r => 
             r.id === id 
-              ? { ...r, status, approvedAt: status === 'approved' || status === 'auto_approved' ? now : r.approvedAt, paidAt: status === 'paid' ? now : r.paidAt } 
+              ? { 
+                  ...r, 
+                  status, 
+                  approvedAt: (status === 'approved' || status === 'auto_approved') ? now : r.approvedAt, 
+                  paidAt: status === 'paid' ? now : r.paidAt,
+                  reviewReason: reviewReason || r.reviewReason,
+                } 
               : r
           ),
         }));
+        const reimburse = get().reimbursements.find(r => r.id === id);
+        if (reimburse) {
+          const statusNames: Record<string, string> = {
+            auto_approved: '自动审核通过',
+            manual_review: '进入人工审核',
+            approved: '审核通过',
+            rejected: '已驳回',
+            paid: '已付款',
+          };
+          if (status !== 'pending') {
+            get().addNotification({
+              userId: reimburse.userId,
+              tripId: reimburse.tripId,
+              type: 'reimburse_update',
+              title: `报销${statusNames[status] || '状态更新'}`,
+              content: `您的${reimburse.tripDestination || '未关联行程'}报销单${reviewReason ? '，原因：' + reviewReason : ''}。金额：${reimburse.totalAmount}元`,
+              time: now,
+              isRead: false,
+              icon: 'Wallet',
+            });
+          }
+        }
+      },
+
+      smartAuditReimbursement: (reimburseId) => {
+        const reimburse = get().reimbursements.find(r => r.id === reimburseId);
+        if (!reimburse) return { pass: false, reason: '报销单不存在' };
+        
+        const reasons: string[] = [];
+        
+        if (reimburse.tripId) {
+          const trip = get().trips.find(t => t.id === reimburse.tripId);
+          if (trip) {
+            reimburse.matchTrip = true;
+            if (reimburse.totalAmount > trip.estimatedCost * 1.1) {
+              reimburse.overBudget = true;
+              reasons.push(`超出行程预算${Math.round((reimburse.totalAmount / trip.estimatedCost - 1) * 100)}%`);
+            }
+          } else {
+            reasons.push('关联行程不存在');
+          }
+        } else {
+          reasons.push('未关联出差行程');
+        }
+        
+        if (!reimburse.invoices || reimburse.invoices.length === 0) {
+          reasons.push('缺少发票票据');
+        } else {
+          const unrecognized = reimburse.invoices.filter(i => !i.recognized);
+          if (unrecognized.length > 0) {
+            reasons.push(`${unrecognized.length}张发票无法识别`);
+          }
+          
+          const requiredTypes = ['flight', 'hotel'];
+          const hasRequired = requiredTypes.some(t => 
+            reimburse.invoices?.some(i => i.type === t)
+          );
+          if (reimburse.tripId && !hasRequired) {
+            reasons.push('缺少机票或酒店等关键发票');
+          }
+          
+          const totalInvoiceAmount = reimburse.invoices.reduce((sum, i) => sum + i.amount, 0);
+          if (totalInvoiceAmount < reimburse.totalAmount * 0.9) {
+            reasons.push('发票总金额与报销金额差异超过10%');
+          }
+        }
+        
+        const suspicious = reimburse.invoices?.some(i => i.amount > 5000);
+        if (suspicious) {
+          reasons.push('存在单笔大额支出');
+        }
+        
+        if (reasons.length === 0) {
+          return { pass: true };
+        }
+        return { pass: false, reason: reasons.join('；') };
       },
 
       getRecommendedFlights: (origin, destination, date) => {

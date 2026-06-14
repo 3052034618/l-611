@@ -41,6 +41,10 @@ export interface TripApplication {
   currentApprovalLevel: number;
   totalDays: number;
   travelers?: number;
+  bookedFlight?: Flight;
+  bookedHotel?: Hotel;
+  bookedTotalCost?: number;
+  bookedAt?: string;
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'escalated';
@@ -57,6 +61,11 @@ export interface ApprovalRecord {
   createdAt: string;
   approvedAt?: string;
   isTimeout?: boolean;
+  escalated?: boolean;
+  escalateReason?: string;
+  escalatedFrom?: string;
+  escalatedTo?: string;
+  deadline?: string;
 }
 
 export interface Flight {

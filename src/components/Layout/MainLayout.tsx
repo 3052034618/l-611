@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   FilePlus,
@@ -35,9 +35,17 @@ const navItems = [
 export default function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, logout, getUnreadCount } = useAppStore();
+  const { currentUser, logout, getUnreadCount, checkAndEscalateApprovals, markAllNotificationsRead } = useAppStore();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  useEffect(() => {
+    checkAndEscalateApprovals();
+    const interval = setInterval(() => {
+      checkAndEscalateApprovals();
+    }, 60000);
+    return () => clearInterval(interval);
+  }, [checkAndEscalateApprovals]);
 
   if (!currentUser) {
     navigate('/login');
@@ -118,7 +126,12 @@ export default function MainLayout() {
                 <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-modal border border-neutral-100 z-50 animate-slide-up">
                   <div className="p-4 border-b border-neutral-100 flex items-center justify-between">
                     <span className="font-medium text-neutral-700">消息通知</span>
-                    <button className="text-xs text-primary-500 hover:text-primary-600">全部已读</button>
+                    <button 
+                      onClick={() => markAllNotificationsRead(currentUser.id)}
+                      className="text-xs text-primary-500 hover:text-primary-600"
+                    >
+                      全部已读
+                    </button>
                   </div>
                   <div className="max-h-80 overflow-y-auto">
                     {useAppStore.getState().getNotifications(currentUser.id).slice(0, 5).map(n => (

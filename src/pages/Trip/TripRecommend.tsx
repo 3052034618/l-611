@@ -12,26 +12,66 @@ import {
   Award,
   ArrowRight,
   CalendarDays,
+  Download,
 } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { formatCurrency, formatTime, getHotelStar } from '@/utils';
 import StatusBadge from '@/components/Badge/StatusBadge';
+import type { Flight, Hotel as HotelType } from '@/types';
 
 export default function TripRecommend() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { trips, flights, hotels, currentUser, updateTripStatus } = useAppStore();
+  const { trips, flights, hotels, currentUser, bookTrip } = useAppStore();
   const [activeTab, setActiveTab] = useState<'flight' | 'hotel'>('flight');
   const [sortBy, setSortBy] = useState('recommend');
-  const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
+  const [priceRange, setPriceRange] = useState<[number, number]>([0, 100000]);
   const [selectedFlight, setSelectedFlight] = useState<any>(null);
   const [selectedHotel, setSelectedHotel] = useState<any>(null);
   const [showCombo, setShowCombo] = useState(true);
+  const [cabinFilter, setCabinFilter] = useState<string[]>([]);
+  const [airlineFilter, setAirlineFilter] = useState<string[]>([]);
+  const [starFilter, setStarFilter] = useState<number[]>([]);
 
   const trip = trips.find(t => t.id === id);
 
+  const matchedFlights = useMemo(() => {
+    if (!trip) return [];
+    return flights.filter(f => 
+      f.departure === trip.origin && 
+      f.arrival === trip.destination
+    );
+  }, [flights, trip]);
+
+  const matchedHotels = useMemo(() => {
+    if (!trip) return [];
+    return hotels.filter(h => 
+      h.checkIn === trip.startDate || 
+      h.address.includes(trip.destination)
+    ).filter(h => {
+      if (trip.destination === '上海') {
+        return ['ht-1', 'ht-2', 'ht-3', 'ht-4'].includes(h.id);
+      } else if (trip.destination === '深圳') {
+        return ['ht-5'].includes(h.id);
+      } else if (trip.destination === '新加坡') {
+        return ['ht-6'].includes(h.id);
+      } else if (trip.destination === '杭州') {
+        return h.id.startsWith('ht-hz') || true;
+      }
+      return true;
+    });
+  }, [hotels, trip]);
+
   const sortedFlights = useMemo(() => {
-    let list = [...flights].filter(f => f.price >= priceRange[0] && f.price <= priceRange[1]);
+    let list = [...matchedFlights].filter(f => 
+      f.price >= priceRange[0] && f.price <= priceRange[1]
+    );
+    if (cabinFilter.length > 0) {
+      list = list.filter(f => cabinFilter.includes(f.cabin));
+    }
+    if (airlineFilter.length > 0) {
+      list = list.filter(f => airlineFilter.includes(f.airline));
+    }
     switch (sortBy) {
       case 'price':
         list.sort((a, b) => a.price - b.price);
@@ -39,14 +79,26 @@ export default function TripRecommend() {
       case 'time':
         list.sort((a, b) => a.departTime.localeCompare(b.departTime));
         break;
+      case 'rating':
+        list.sort((a, b) => b.rating - a.rating);
+        break;
       default:
-        list.sort((a, b) => (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0));
+        list.sort((a, b) => {
+          const scoreA = (a.isRecommended ? 1000 : 0) + a.rating * 100 - a.price / 10;
+          const scoreB = (b.isRecommended ? 1000 : 0) + b.rating * 100 - b.price / 10;
+          return scoreB - scoreA;
+        });
     }
     return list;
-  }, [flights, sortBy, priceRange]);
+  }, [matchedFlights, sortBy, priceRange, cabinFilter, airlineFilter]);
 
   const sortedHotels = useMemo(() => {
-    let list = [...hotels].filter(h => h.price >= priceRange[0] && h.price <= priceRange[1]);
+    let list = [...matchedHotels].filter(h => 
+      h.price >= priceRange[0] && h.price <= priceRange[1]
+    );
+    if (starFilter.length > 0) {
+      list = list.filter(h => starFilter.includes(h.star));
+    }
     switch (sortBy) {
       case 'price':
         list.sort((a, b) => a.price - b.price);
@@ -54,15 +106,22 @@ export default function TripRecommend() {
       case 'rating':
         list.sort((a, b) => b.rating - a.rating);
         break;
+      case 'time':
+        break;
       default:
-        list.sort((a, b) => (b.isRecommended ? 1 : 0) - (a.isRecommended ? 1 : 0));
+        list.sort((a, b) => {
+          const scoreA = (a.isRecommended ? 1000 : 0) + a.rating * 80 - a.price / 20 + (a.freeCancellation ? 100 : 0) + (a.breakfastIncluded ? 50 : 0);
+          const scoreB = (b.isRecommended ? 1000 : 0) + b.rating * 80 - b.price / 20 + (b.freeCancellation ? 100 : 0) + (b.breakfastIncluded ? 50 : 0);
+          return scoreB - scoreA;
+        });
     }
     return list;
-  }, [hotels, sortBy, priceRange]);
+  }, [matchedHotels, sortBy, priceRange, starFilter]);
 
   const handleConfirmBooking = () => {
-    if (!id) return;
-    updateTripStatus(id, 'booked');
+    if (!id || !selectedFlight || !selectedHotel) return;
+    const totalCost = selectedFlight.price * 2 + selectedHotel.price * (trip?.totalDays || 1);
+    bookTrip(id, selectedFlight, selectedHotel, totalCost);
     navigate(`/trip/detail/${id}`);
   };
 
@@ -225,7 +284,8 @@ export default function TripRecommend() {
               >
                 <option value="recommend">智能推荐</option>
                 <option value="price">价格从低到高</option>
-                <option value="time">出发时间</option>
+                {activeTab === 'flight' && <option value="time">出发时间</option>}
+                <option value="rating">评分优先</option>
               </select>
             </div>
           </div>

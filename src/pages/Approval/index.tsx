@@ -13,6 +13,8 @@ import {
   Calendar,
   DollarSign,
   Send,
+  AlertTriangle,
+  ArrowUpCircle,
 } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { formatCurrency, formatDate, getTripTypeLabel, formatDateTime } from '@/utils';
@@ -177,6 +179,49 @@ export default function ApprovalCenter() {
                       <p className="text-sm text-neutral-400 mt-2 line-clamp-1">
                         {trip.purpose}
                       </p>
+
+                      {approval.deadline && (
+                        <div className={`flex items-center gap-1 text-xs mt-2 ${
+                          new Date(approval.deadline) < new Date() 
+                            ? 'text-danger-500' 
+                            : 'text-neutral-400'
+                        }`}>
+                          <Clock size={12} />
+                          <span>
+                            审批截止：{formatDateTime(approval.deadline)}
+                            {new Date(approval.deadline) < new Date() && '（已超时）'}
+                          </span>
+                        </div>
+                      )}
+
+                      {approval.escalated && (
+                        <div className="mt-2 p-2 bg-warning-50 border border-warning-200 rounded-lg">
+                          <div className="flex items-start gap-2">
+                            <ArrowUpCircle size={14} className="text-warning-600 mt-0.5 flex-shrink-0" />
+                            <div className="text-xs text-warning-700">
+                              <div className="font-medium">超时自动升级</div>
+                              <div className="mt-0.5">{approval.escalateReason}</div>
+                              {approval.escalatedTo && (
+                                <div className="mt-0.5 text-warning-600">
+                                  已转交上级审批人处理
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {approval.escalatedFrom && !approval.escalated && (
+                        <div className="mt-2 p-2 bg-primary-50 border border-primary-200 rounded-lg">
+                          <div className="flex items-start gap-2">
+                            <ArrowUpCircle size={14} className="text-primary-600 mt-0.5 flex-shrink-0" />
+                            <div className="text-xs text-primary-700">
+                              <div className="font-medium">来自下级升级</div>
+                              <div className="mt-0.5">{approval.escalateReason || '下级审批超时，自动升级至您处理'}</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
                   
