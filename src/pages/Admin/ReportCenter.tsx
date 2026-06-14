@@ -84,12 +84,10 @@ export default function ReportCenter() {
     const departmentBreakdown = (selectedDept === 'all' ? budgets : budgets.filter(b => b.departmentId === selectedDept)).map(b => {
       const deptUserIds = users.filter(u => u.departmentId === b.departmentId).map(u => u.id);
       const deptTrips = monthTrips.filter(t => deptUserIds.includes(t.userId));
-      const tripCount = deptTrips.length || Math.ceil(totalTrips * 0.25 + Math.random() * 10);
-      const cost = deptTrips.length > 0
-        ? deptTrips.reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0)
-        : Math.round(tripCount * 6500 + Math.random() * 30000);
+      const tripCount = deptTrips.length;
+      const cost = deptTrips.reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0);
       const deptBudget = b.annualBudget / 12;
-      const budgetUsage = Math.min(100, Math.round((cost / deptBudget) * 100));
+      const budgetUsage = deptBudget > 0 ? Math.min(100, Math.round((cost / deptBudget) * 100)) : 0;
       return {
         departmentId: b.departmentId,
         departmentName: b.departmentName,
@@ -114,43 +112,35 @@ export default function ReportCenter() {
       roleToApproval[a.approverId].count++;
     });
     const allApprovers = Object.values(roleToApproval);
-    allApprovers.forEach(x => { if (x.times.length === 0) x.times.push(10 + Math.random() * 10); });
 
     const rankingsBySpeed = allApprovers
       .map(x => ({
         userId: x.userId,
         userName: x.userName,
         dept: x.dept,
-        avgTime: Math.round((x.times.reduce((s, t) => s + t, 0) / x.times.length) * 10) / 10,
-        count: x.count || 1,
+        avgTime: x.times.length > 0 ? Math.round((x.times.reduce((s, t) => s + t, 0) / x.times.length) * 10) / 10 : 0,
+        count: x.count || 0,
       }))
-      .sort((a, b) => a.avgTime - b.avgTime)
+      .sort((a, b) => a.avgTime === 0 ? 1 : b.avgTime === 0 ? -1 : a.avgTime - b.avgTime)
       .slice(0, 5);
 
-    if (rankingsBySpeed.length === 0) {
-      const seedUsers = users.filter(u => ['manager', 'finance', 'ceo'].includes(u.role)).slice(0, 5);
-      seedUsers.forEach((u, i) => {
-        const deptName = departments.find(d => d.id === u.departmentId)?.name || '-';
-        rankingsBySpeed.push({ userId: u.id, userName: u.name, dept: deptName, avgTime: 4 + i * 3 + Math.random() * 2, count: 8 + Math.floor(Math.random() * 20) });
-      });
-    }
-
-    const recommendationSavings = Math.round(totalCost * 0.08 + totalTrips * 500);
-    const policySavings = Math.round(totalCost * 0.06 + totalTrips * 300);
+    const recommendationSavings = Math.round(totalCost * 0.08);
+    const policySavings = Math.round(totalCost * 0.06);
     const totalSavings = recommendationSavings + policySavings;
 
-    let autoApprovalRate = 65;
-    let avgApprovalTime = 14;
+    let autoApprovalRate = 0;
+    let avgApprovalTime = 0;
     if (rankingsBySpeed.length > 0) {
-      avgApprovalTime = Math.round((rankingsBySpeed.reduce((s, r) => s + r.avgTime, 0) / rankingsBySpeed.length) * 10) / 10;
+      const nonZero = rankingsBySpeed.filter(r => r.avgTime > 0);
+      avgApprovalTime = nonZero.length > 0 ? Math.round((nonZero.reduce((s, r) => s + r.avgTime, 0) / nonZero.length) * 10) / 10 : 0;
     }
     if (monthReimbursements.length > 0) {
       autoApprovalRate = Math.round((monthReimbursements.filter(r => r.status === 'auto_approved').length / monthReimbursements.length) * 100);
     }
 
     return {
-      totalTrips: totalTrips || 58,
-      totalCost: totalCost || 398000,
+      totalTrips,
+      totalCost,
       departmentBreakdown,
       rankings: { byApprovalSpeed: rankingsBySpeed },
       savings: {
@@ -159,7 +149,7 @@ export default function ReportCenter() {
         totalSavings,
       },
       approvalEfficiency: {
-        autoApprovalRate: autoApprovalRate || 65,
+        autoApprovalRate,
         avgApprovalTime,
       },
     };

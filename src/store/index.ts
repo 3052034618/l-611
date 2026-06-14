@@ -103,19 +103,32 @@ export const useAppStore = create<AppState>()(
           updatedAt: new Date().toISOString(),
         };
         set((state) => ({ trips: [newTrip, ...state.trips] }));
-        
-        const firstApproval: ApprovalRecord = {
-          id: `appr-${Date.now()}`,
+
+        const managerId = mockDepartments.find(d => d.id === tripData.departmentId)?.managerId || '';
+        const manager = mockUsers.find(u => u.id === managerId);
+        get().addApproval({
           tripId: newTrip.id,
-          approverId: mockDepartments.find(d => d.id === tripData.departmentId)?.managerId || '',
-          approverName: mockUsers.find(u => u.id === mockDepartments.find(d => d.id === tripData.departmentId)?.managerId)?.name || '',
+          approverId: managerId,
+          approverName: manager?.name || '',
           approverRole: 'manager',
           level: 1,
           status: 'pending',
           createdAt: new Date().toISOString(),
-        };
-        set((state) => ({ approvals: [firstApproval, ...state.approvals] }));
-        
+        });
+
+        if (manager) {
+          get().addNotification({
+            tripId: newTrip.id,
+            userId: managerId,
+            type: 'approval_update',
+            title: '待您审批',
+            content: `${tripData.userName}提交的${tripData.destination}出差申请待您审批，请在24小时内处理。`,
+            time: new Date().toISOString(),
+            isRead: false,
+            icon: 'FileCheck',
+          });
+        }
+
         return newTrip;
       },
       
@@ -329,7 +342,18 @@ export const useAppStore = create<AppState>()(
             isRead: false,
             icon: 'AlertTriangle',
           });
-          
+
+          get().addNotification({
+            tripId: approval.tripId,
+            userId: approval.approverId,
+            type: 'approval_update',
+            title: '审批超时已升级',
+            content: `您负责的${trip.userName}${trip.destination}出差申请因超过24小时未处理，已自动升级至${nextApprover.name}。原因：${escalateReason}`,
+            time: now.toISOString(),
+            isRead: false,
+            icon: 'AlertTriangle',
+          });
+
           get().addNotification({
             tripId: approval.tripId,
             userId: trip.userId,
@@ -392,17 +416,15 @@ export const useAppStore = create<AppState>()(
           submittedAt: new Date().toISOString(),
         };
         set((state) => ({ reimbursements: [newReimburse, ...state.reimbursements] }));
-        
-        setTimeout(() => {
-          const result = get().smartAuditReimbursement(newReimburse.id);
-          if (result.pass) {
-            get().updateReimburseStatus(newReimburse.id, 'auto_approved');
-          } else {
-            get().updateReimburseStatus(newReimburse.id, 'manual_review', result.reason);
-          }
-        }, 1500);
-        
-        return newReimburse;
+
+        const result = get().smartAuditReimbursement(newReimburse.id);
+        if (result.pass) {
+          get().updateReimburseStatus(newReimburse.id, 'auto_approved');
+        } else {
+          get().updateReimburseStatus(newReimburse.id, 'manual_review', result.reason);
+        }
+
+        return get().reimbursements.find(r => r.id === newReimburse.id) || newReimburse;
       },
       
       getMyReimbursements: (userId) => {

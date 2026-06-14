@@ -35,6 +35,7 @@ export interface TripApplication {
   endDate: string;
   purpose: string;
   estimatedCost: number;
+  actualCost?: number;
   status: TripStatus;
   createdAt: string;
   updatedAt: string;
@@ -93,6 +94,7 @@ export interface Hotel {
   id: string;
   tripId?: string;
   name: string;
+  city?: string;
   star: number;
   address: string;
   checkIn: string;

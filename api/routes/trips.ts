@@ -44,6 +44,64 @@ router.get('/stats', (req: Request, res: Response) => {
   res.json({ success: true, data: stats });
 });
 
+router.get('/recommend/flights', (req: Request, res: Response) => {
+  const { origin, destination, date, tripId } = req.query;
+  let flights;
+  if (tripId) {
+    const trip = getTripById(tripId as string);
+    if (trip) {
+      flights = getRecommendedFlights(trip.origin, trip.destination, trip.startDate);
+    } else {
+      flights = [];
+    }
+  } else {
+    flights = getRecommendedFlights(origin as string, destination as string, date as string);
+  }
+  res.json({
+    success: true,
+    data: flights,
+  });
+});
+
+router.get('/recommend/hotels', (req: Request, res: Response) => {
+  const { destination, checkIn, checkOut, tripId } = req.query;
+  let hotels;
+  if (tripId) {
+    const trip = getTripById(tripId as string);
+    if (trip) {
+      hotels = getRecommendedHotels(trip.destination, trip.startDate, trip.endDate);
+    } else {
+      hotels = [];
+    }
+  } else {
+    hotels = getRecommendedHotels(destination as string, checkIn as string, checkOut as string);
+  }
+  res.json({
+    success: true,
+    data: hotels,
+  });
+});
+
+router.get('/:id/recommend/flights', (req: Request, res: Response) => {
+  const trip = getTripById(req.params.id);
+  if (!trip) {
+    res.status(404).json({ success: false, error: '出差申请不存在' });
+    return;
+  }
+  const flights = getRecommendedFlights(trip.origin, trip.destination, trip.startDate);
+  res.json({ success: true, data: flights });
+});
+
+router.get('/:id/recommend/hotels', (req: Request, res: Response) => {
+  const trip = getTripById(req.params.id);
+  if (!trip) {
+    res.status(404).json({ success: false, error: '出差申请不存在' });
+    return;
+  }
+  const hotels = getRecommendedHotels(trip.destination, trip.startDate, trip.endDate);
+  res.json({ success: true, data: hotels });
+});
+
 router.get('/:id', (req: Request, res: Response) => {
   const trip = getTripById(req.params.id);
   if (!trip) {
@@ -107,26 +165,6 @@ router.patch('/:id/status', (req: Request, res: Response) => {
 router.get('/:id/approvals', (req: Request, res: Response) => {
   const approvals = getTripApprovals(req.params.id);
   res.json({ success: true, data: approvals });
-});
-
-router.get('/recommend/flights', (req: Request, res: Response) => {
-  const { origin, destination, date } = req.query;
-  const flights = getRecommendedFlights(origin as string, destination as string);
-  
-  res.json({
-    success: true,
-    data: flights,
-  });
-});
-
-router.get('/recommend/hotels', (req: Request, res: Response) => {
-  const { destination, checkIn, checkOut } = req.query;
-  const hotels = getRecommendedHotels(destination as string);
-  
-  res.json({
-    success: true,
-    data: hotels,
-  });
 });
 
 router.post('/:id/book', (req: Request, res: Response) => {

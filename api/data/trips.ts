@@ -45,20 +45,31 @@ export function updateTripStatus(id: string, status: TripApplication['status']) 
   return trip;
 }
 
-export function getRecommendedFlights(origin: string, destination: string) {
-  return flights.filter(f => 
-    f.departure === origin && f.arrival === destination
-  ).sort((a, b) => {
+export function getRecommendedFlights(origin?: string, destination?: string, date?: string) {
+  let result = [...flights];
+  if (origin) result = result.filter(f => f.departure === origin);
+  if (destination) result = result.filter(f => f.arrival === destination);
+  return result.sort((a, b) => {
     const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 20 - a.price / 100;
     const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 20 - b.price / 100;
     return scoreB - scoreA;
   });
 }
 
-export function getRecommendedHotels(destination: string) {
-  return hotels.filter(h => 
-    h.name.includes(destination) || destination.includes('上海') && h.name.includes('上海')
-  ).sort((a, b) => {
+export function getRecommendedHotels(destination?: string, checkIn?: string, checkOut?: string) {
+  let result = [...hotels];
+  if (destination) {
+    result = result.filter(h => {
+      const dest = destination.toLowerCase();
+      return (
+        (h.city || '').toLowerCase() === dest ||
+        (h.address || '').toLowerCase().includes(dest) ||
+        h.name.toLowerCase().includes(dest) ||
+        dest.includes((h.city || '').toLowerCase())
+      );
+    });
+  }
+  return result.sort((a, b) => {
     const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 15 - a.price / 50 + (a.freeCancellation ? 20 : 0);
     const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 15 - b.price / 50 + (b.freeCancellation ? 20 : 0);
     return scoreB - scoreA;

@@ -368,6 +368,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-1',
     name: '上海外滩华尔道夫酒店',
+    city: '上海',
     star: 5,
     address: '上海市黄浦区中山东一路2号',
     checkIn: '2026-06-20',
@@ -385,6 +386,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-2',
     name: '上海虹桥万豪酒店',
+    city: '上海',
     star: 5,
     address: '上海市长宁区虹桥路2270号',
     checkIn: '2026-06-20',
@@ -401,6 +403,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-3',
     name: '上海静安希尔顿酒店',
+    city: '上海',
     star: 5,
     address: '上海市静安区华山路250号',
     checkIn: '2026-06-20',
@@ -417,6 +420,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-4',
     name: '上海全季酒店(人民广场店)',
+    city: '上海',
     star: 4,
     address: '上海市黄浦区福州路120号',
     checkIn: '2026-06-20',
@@ -433,6 +437,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-5',
     name: '深圳福田香格里拉大酒店',
+    city: '深圳',
     star: 5,
     address: '深圳市福田区益田路4088号',
     checkIn: '2026-06-25',
@@ -450,6 +455,7 @@ export const mockHotels: Hotel[] = [
   {
     id: 'ht-6',
     name: '新加坡滨海湾金沙酒店',
+    city: '新加坡',
     star: 5,
     address: '10 Bayfront Ave, Singapore',
     checkIn: '2026-07-10',

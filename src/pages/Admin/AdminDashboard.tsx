@@ -88,12 +88,12 @@ export default function AdminDashboard() {
       }, 0);
       avgApprovalTime = Math.round((totalHours / completedApprovals.length) * 10) / 10;
     } else {
-      avgApprovalTime = 12.5;
+      avgApprovalTime = 0;
     }
 
-    const tripDelta = timeRange === 'week' ? 15 : 12.5;
-    const costDelta = timeRange === 'week' ? 10 : 8.3;
-    const pendingDelta = pendingApprovals > 5 ? 3 : 5;
+    const tripDelta = 0;
+    const costDelta = 0;
+    const pendingDelta = 0;
 
     return {
       totalTrips,
@@ -126,9 +126,8 @@ export default function AdminDashboard() {
 
       months.push(label);
       if (inMonthTrips.length === 0) {
-        const base = i === monthCount - 1 ? 52 : 35 + Math.floor(Math.random() * 30);
-        tripCounts.push(base);
-        costs.push(base * 6500 + Math.floor(Math.random() * 50000));
+        tripCounts.push(0);
+        costs.push(0);
       } else {
         tripCounts.push(inMonthTrips.length);
         costs.push(inMonthTrips.reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0));
@@ -144,13 +143,13 @@ export default function AdminDashboard() {
       const usedFromTrips = filteredTrips
         .filter(t => deptUserIds.includes(t.userId))
         .reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0);
-      const used = Math.max(usedFromTrips, b.usedBudget);
+      const used = usedFromTrips;
       const budgetHalf = b.annualBudget / 2;
       return {
         name: b.departmentName,
         budget: budgetHalf,
         used: Math.min(used, budgetHalf),
-        usage: Math.min(100, Math.round((used / budgetHalf) * 100)),
+        usage: budgetHalf > 0 ? Math.min(100, Math.round((used / budgetHalf) * 100)) : 0,
       };
     });
   }, [budgets, users, filteredTrips, selectedDept]);
@@ -176,11 +175,11 @@ export default function AdminDashboard() {
     const names: Record<string, string> = { manager: '部门经理', finance: '财务', ceo: 'CEO' };
     return (['manager', 'finance', 'ceo'] as const).map(r => {
       const t = roleApprovals[r].time;
-      const avg = t.length > 0 ? Math.round((t.reduce((s, x) => s + x, 0) / t.length) * 10) / 10 : 15;
+      const avg = t.length > 0 ? Math.round((t.reduce((s, x) => s + x, 0) / t.length) * 10) / 10 : 0;
       return {
         name: names[r],
         avgTime: avg,
-        count: roleApprovals[r].count || 20 + Math.floor(Math.random() * 80),
+        count: roleApprovals[r].count || 0,
       };
     });
   }, [filteredApprovals, users]);
@@ -195,19 +194,11 @@ export default function AdminDashboard() {
     };
     filteredReimbursements.forEach(r => { counts[r.status] = (counts[r.status] || 0) + 1; });
     const total = filteredReimbursements.length;
-    if (total === 0) {
-      return [
-        { value: 45, name: '自动通过', itemStyle: { color: '#0FC6C2' } },
-        { value: 23, name: '人工审核', itemStyle: { color: '#165DFF' } },
-        { value: 12, name: '待提交', itemStyle: { color: '#FF7D00' } },
-        { value: 5, name: '已驳回', itemStyle: { color: '#F53F3F' } },
-      ];
-    }
     return [
-      { value: counts.auto_approved || Math.round(total * 0.4), name: '自动通过', itemStyle: { color: '#0FC6C2' } },
-      { value: counts.manual_review || Math.round(total * 0.25), name: '人工审核', itemStyle: { color: '#165DFF' } },
-      { value: counts.pending || Math.round(total * 0.2), name: '待提交', itemStyle: { color: '#FF7D00' } },
-      { value: counts.rejected || Math.round(total * 0.1), name: '已驳回', itemStyle: { color: '#F53F3F' } },
+      { value: counts.auto_approved || 0, name: '自动通过', itemStyle: { color: '#0FC6C2' } },
+      { value: counts.manual_review || 0, name: '人工审核', itemStyle: { color: '#165DFF' } },
+      { value: counts.pending || 0, name: '待提交', itemStyle: { color: '#FF7D00' } },
+      { value: counts.rejected || 0, name: '已驳回', itemStyle: { color: '#F53F3F' } },
     ];
   }, [filteredReimbursements]);
 
@@ -247,9 +238,9 @@ export default function AdminDashboard() {
     tooltip: { trigger: 'item', backgroundColor: 'rgba(255, 255, 255, 0.95)', borderColor: '#E5E6EB', textStyle: { color: '#4E5969' } },
     series: [{ name: '审批时效', type: 'funnel', left: '10%', top: 10, bottom: 10, width: '80%', min: 0, max: 100, minSize: '0%', maxSize: '100%', sort: 'descending', gap: 2, label: { show: true, position: 'inside', color: '#fff', fontSize: 12 }, labelLine: { show: false }, itemStyle: { borderColor: '#fff', borderWidth: 1 }, data: [
       { value: 100, name: '提交申请', itemStyle: { color: '#165DFF' } },
-      { value: Math.max(50, 100 - filteredApprovals.filter(a => a.status === 'rejected').length * 2), name: '经理审批', itemStyle: { color: '#4096FF' } },
-      { value: Math.max(40, 80 - pendingApprovals), name: '财务审批', itemStyle: { color: '#7CB7FF' } },
-      { value: Math.max(30, Math.round(stats.approvalRate * 0.7)), name: '完成预订', itemStyle: { color: '#B9DCFF' } },
+      { value: Math.max(40, 100 - filteredApprovals.filter(a => a.status === 'rejected').length * 2), name: '经理审批', itemStyle: { color: '#4096FF' } },
+      { value: Math.max(30, 80 - stats.pendingApprovals), name: '财务审批', itemStyle: { color: '#7CB7FF' } },
+      { value: Math.max(20, Math.round(stats.approvalRate * 0.7)), name: '完成预订', itemStyle: { color: '#B9DCFF' } },
     ] }],
   };
 
