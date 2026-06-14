@@ -49,6 +49,7 @@ export function getRecommendedFlights(origin?: string, destination?: string, dat
   let result = [...flights];
   if (origin) result = result.filter(f => f.departure === origin);
   if (destination) result = result.filter(f => f.arrival === destination);
+  if (date) result = result.filter(f => (f as any).date === date || (f.departTime && f.departTime.startsWith(date)));
   return result.sort((a, b) => {
     const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 20 - a.price / 100;
     const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 20 - b.price / 100;
@@ -69,6 +70,7 @@ export function getRecommendedHotels(destination?: string, checkIn?: string, che
       );
     });
   }
+  if (checkIn) result = result.filter(h => !h.checkIn || h.checkIn === checkIn);
   return result.sort((a, b) => {
     const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 15 - a.price / 50 + (a.freeCancellation ? 20 : 0);
     const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 15 - b.price / 50 + (b.freeCancellation ? 20 : 0);

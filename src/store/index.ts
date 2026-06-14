@@ -475,13 +475,12 @@ export const useAppStore = create<AppState>()(
         if (!reimburse) return { pass: false, reason: '报销单不存在' };
         
         const reasons: string[] = [];
+        let trip: TripApplication | undefined;
         
         if (reimburse.tripId) {
-          const trip = get().trips.find(t => t.id === reimburse.tripId);
+          trip = get().trips.find(t => t.id === reimburse.tripId);
           if (trip) {
-            reimburse.matchTrip = true;
             if (reimburse.totalAmount > trip.estimatedCost * 1.1) {
-              reimburse.overBudget = true;
               reasons.push(`超出行程预算${Math.round((reimburse.totalAmount / trip.estimatedCost - 1) * 100)}%`);
             }
           } else {
@@ -499,12 +498,25 @@ export const useAppStore = create<AppState>()(
             reasons.push(`${unrecognized.length}张发票无法识别`);
           }
           
-          const requiredTypes = ['flight', 'hotel'];
-          const hasRequired = requiredTypes.some(t => 
-            reimburse.invoices?.some(i => i.type === t)
-          );
-          if (reimburse.tripId && !hasRequired) {
-            reasons.push('缺少机票或酒店等关键发票');
+          const hasFlightInvoice = reimburse.invoices.some(i => i.type === 'flight');
+          const hasHotelInvoice = reimburse.invoices.some(i => i.type === 'hotel');
+          if (trip && !hasFlightInvoice) {
+            reasons.push('缺少机票发票');
+          }
+          if (trip && !hasHotelInvoice) {
+            reasons.push('缺少酒店发票');
+          }
+          
+          if (trip) {
+            const tripStart = new Date(trip.startDate);
+            const tripEnd = new Date(trip.endDate);
+            const outOfRangeInvoices = reimburse.invoices.filter(i => {
+              const invDate = new Date(i.date);
+              return invDate < new Date(tripStart.getTime() - 3 * 24 * 60 * 60 * 1000) || invDate > new Date(tripEnd.getTime() + 3 * 24 * 60 * 60 * 1000);
+            });
+            if (outOfRangeInvoices.length > 0) {
+              reasons.push(`${outOfRangeInvoices.length}张发票日期与行程日期（${trip.startDate.slice(0,10)}~${trip.endDate.slice(0,10)}）不符`);
+            }
           }
           
           const totalInvoiceAmount = reimburse.invoices.reduce((sum, i) => sum + i.amount, 0);
@@ -525,9 +537,11 @@ export const useAppStore = create<AppState>()(
       },
 
       getRecommendedFlights: (origin, destination, date) => {
-        return get().flights.filter(f => 
-          f.departure === origin && f.arrival === destination
-        ).sort((a, b) => {
+        return get().flights.filter(f => {
+          if (f.departure !== origin || f.arrival !== destination) return false;
+          if (date && f.date && f.date !== date) return false;
+          return true;
+        }).sort((a, b) => {
           const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 20 - a.price / 100;
           const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 20 - b.price / 100;
           return scoreB - scoreA;
@@ -535,7 +549,13 @@ export const useAppStore = create<AppState>()(
       },
       
       getRecommendedHotels: (destination, checkIn, checkOut) => {
-        return get().hotels.filter(h => h.checkIn === checkIn).sort((a, b) => {
+        return get().hotels.filter(h => {
+          const dest = destination || '';
+          const cityMatch = !dest || (h.city || '') === dest || (h.address || '').includes(dest) || h.name.includes(dest);
+          if (!cityMatch) return false;
+          if (checkIn && h.checkIn && h.checkIn !== checkIn) return false;
+          return true;
+        }).sort((a, b) => {
           const scoreA = (a.isRecommended ? 100 : 0) + a.rating * 15 - a.price / 50 + (a.freeCancellation ? 20 : 0);
           const scoreB = (b.isRecommended ? 100 : 0) + b.rating * 15 - b.price / 50 + (b.freeCancellation ? 20 : 0);
           return scoreB - scoreA;

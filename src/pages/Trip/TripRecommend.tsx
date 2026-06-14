@@ -37,27 +37,20 @@ export default function TripRecommend() {
 
   const matchedFlights = useMemo(() => {
     if (!trip) return [];
-    return flights.filter(f => 
-      f.departure === trip.origin && 
-      f.arrival === trip.destination
-    );
+    return flights.filter(f => {
+      if (f.departure !== trip.origin || f.arrival !== trip.destination) return false;
+      if (f.date && f.date !== trip.startDate) return false;
+      return true;
+    });
   }, [flights, trip]);
 
   const matchedHotels = useMemo(() => {
     if (!trip) return [];
-    return hotels.filter(h => 
-      h.checkIn === trip.startDate || 
-      h.address.includes(trip.destination)
-    ).filter(h => {
-      if (trip.destination === '上海') {
-        return ['ht-1', 'ht-2', 'ht-3', 'ht-4'].includes(h.id);
-      } else if (trip.destination === '深圳') {
-        return ['ht-5'].includes(h.id);
-      } else if (trip.destination === '新加坡') {
-        return ['ht-6'].includes(h.id);
-      } else if (trip.destination === '杭州') {
-        return h.id.startsWith('ht-hz') || true;
-      }
+    return hotels.filter(h => {
+      const dest = trip.destination;
+      const cityMatch = (h.city || '') === dest || (h.address || '').includes(dest) || h.name.includes(dest);
+      if (!cityMatch) return false;
+      if (h.checkIn && h.checkIn !== trip.startDate) return false;
       return true;
     });
   }, [hotels, trip]);

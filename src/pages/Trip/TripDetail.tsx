@@ -27,7 +27,7 @@ import type { ApprovalStatus } from '@/types';
 export default function TripDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { trips, getTripApprovals, notifications } = useAppStore();
+  const { trips, getTripApprovals, notifications, reimbursements } = useAppStore();
   
   const [activeTab, setActiveTab] = useState('overview');
   const printRef = useRef<HTMLDivElement>(null);
@@ -55,6 +55,7 @@ export default function TripDetail() {
   const tabs = [
     { id: 'overview', label: '行程概览' },
     { id: 'approval', label: '审批记录' },
+    { id: 'risk', label: '风险时间线' },
     { id: 'notifications', label: '消息通知' },
   ];
 
@@ -410,6 +411,135 @@ export default function TripDetail() {
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'risk' && (
+              <div className="card">
+                <h3 className="font-semibold text-neutral-700 mb-6 flex items-center gap-2">
+                  <AlertTriangle size={18} className="text-warning-500" />
+                  风险时间线
+                </h3>
+                {(() => {
+                  const tripReimbursements = reimbursements.filter(r => r.tripId === id);
+
+                  type RiskEvent = {
+                    time: string;
+                    dotColor: string;
+                    icon: string;
+                    title: string;
+                    detail?: string;
+                  };
+
+                  const events: RiskEvent[] = [];
+
+                  approvals.forEach(a => {
+                    if (a.status === 'escalated') {
+                      events.push({
+                        time: a.approvedAt || a.createdAt,
+                        dotColor: 'bg-warning-400',
+                        icon: '⚠',
+                        title: '审批超时升级',
+                        detail: a.escalateReason,
+                      });
+                    } else if (a.status === 'approved') {
+                      events.push({
+                        time: a.approvedAt || a.createdAt,
+                        dotColor: 'bg-success-500',
+                        icon: '✅',
+                        title: `${a.approverName} 审批通过`,
+                      });
+                    } else if (a.status === 'rejected') {
+                      events.push({
+                        time: a.approvedAt || a.createdAt,
+                        dotColor: 'bg-danger-500',
+                        icon: '❌',
+                        title: '审批驳回',
+                        detail: a.comment,
+                      });
+                    }
+                  });
+
+                  tripReimbursements.forEach(r => {
+                    if (r.status === 'auto_approved') {
+                      events.push({
+                        time: r.approvedAt || r.submittedAt,
+                        dotColor: 'bg-success-500',
+                        icon: '✅',
+                        title: '自动审核通过',
+                      });
+                    } else if (r.status === 'manual_review') {
+                      events.push({
+                        time: r.submittedAt,
+                        dotColor: 'bg-primary-500',
+                        icon: '🔍',
+                        title: '进入人工审核',
+                        detail: r.reviewReason,
+                      });
+                    } else if (r.status === 'rejected') {
+                      events.push({
+                        time: r.approvedAt || r.submittedAt,
+                        dotColor: 'bg-danger-500',
+                        icon: '❌',
+                        title: '报销驳回',
+                        detail: r.reviewReason,
+                      });
+                    } else if (r.status === 'approved') {
+                      events.push({
+                        time: r.approvedAt || r.submittedAt,
+                        dotColor: 'bg-success-500',
+                        icon: '✅',
+                        title: '报销审核通过',
+                      });
+                    } else if (r.status === 'paid') {
+                      events.push({
+                        time: r.paidAt || r.submittedAt,
+                        dotColor: 'bg-success-500',
+                        icon: '✅',
+                        title: '报销已打款',
+                      });
+                    }
+                  });
+
+                  events.sort((a, b) => new Date(a.time).getTime() - new Date(b.time).getTime());
+
+                  if (events.length === 0) {
+                    return (
+                      <div className="text-center py-12 text-neutral-400">
+                        <AlertTriangle size={40} className="mx-auto mb-3 text-neutral-300" />
+                        <p>暂无风险记录</p>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="relative">
+                      {events.map((event, index) => (
+                        <div key={index} className="relative pb-8 last:pb-0">
+                          {index < events.length - 1 && (
+                            <div className="absolute left-[11px] top-6 w-0.5 h-full bg-neutral-200" />
+                          )}
+                          <div className="flex items-start gap-4">
+                            <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${event.dotColor}`}>
+                              <span className="text-white text-xs">{event.icon}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-medium text-neutral-700">{event.title}</span>
+                                <span className="text-xs text-neutral-400">{formatDateTime(event.time)}</span>
+                              </div>
+                              {event.detail && (
+                                <p className="text-sm text-neutral-500 mt-1.5 p-3 bg-neutral-50 rounded-lg">
+                                  {event.detail}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             )}
 

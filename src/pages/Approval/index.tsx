@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckSquare,
@@ -22,12 +22,20 @@ import StatusBadge from '@/components/Badge/StatusBadge';
 
 export default function ApprovalCenter() {
   const navigate = useNavigate();
-  const { currentUser, trips, approvals, approveTrip, rejectTrip } = useAppStore();
-  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'all'>('pending');
+  const { currentUser, trips, approvals, approveTrip, rejectTrip, checkAndEscalateApprovals } = useAppStore();
+  const [activeTab, setActiveTab] = useState<'pending' | 'approved' | 'escalated' | 'all'>('pending');
   const [searchText, setSearchText] = useState('');
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectModal, setRejectModal] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+
+  useEffect(() => {
+    checkAndEscalateApprovals();
+    const timer = setInterval(() => {
+      checkAndEscalateApprovals();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [checkAndEscalateApprovals, approvals]);
 
   const myApprovals = useMemo(() => {
     if (!currentUser) return [];
@@ -65,6 +73,7 @@ export default function ApprovalCenter() {
 
   const tabs = [
     { id: 'pending', label: '待我审批', count: approvals.filter(a => a.approverId === currentUser?.id && a.status === 'pending').length },
+    { id: 'escalated', label: '已升级', count: approvals.filter(a => a.approverId === currentUser?.id && a.status === 'escalated').length },
     { id: 'approved', label: '我已审批', count: approvals.filter(a => a.approverId === currentUser?.id && a.status === 'approved').length },
     { id: 'all', label: '全部', count: approvals.filter(a => a.approverId === currentUser?.id).length },
   ];
@@ -133,7 +142,7 @@ export default function ApprovalCenter() {
       {myApprovals.length === 0 ? (
         <div className="card text-center py-16">
           <CheckSquare size={48} className="mx-auto mb-4 text-neutral-300" />
-          <p className="text-neutral-400">暂无{activeTab === 'pending' ? '待审批' : activeTab === 'approved' ? '已审批' : ''}记录</p>
+          <p className="text-neutral-400">暂无{activeTab === 'pending' ? '待审批' : activeTab === 'approved' ? '已审批' : activeTab === 'escalated' ? '已升级' : ''}记录</p>
         </div>
       ) : (
         <div className="space-y-4">

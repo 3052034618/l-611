@@ -269,9 +269,9 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-4 gap-4 mb-6">
-        <StatCard title="差旅总次数" value={stats.totalTrips} icon={<BarChart3 size={24} />} color="primary" trend={{ value: stats.trends.tripDelta, isUp: true }} description="较上期增长" />
-        <StatCard title="差旅总费用" value={formatCurrency(stats.totalCost)} icon={<DollarSign size={24} />} color="success" trend={{ value: stats.trends.costDelta, isUp: true }} />
-        <StatCard title="待审批数" value={stats.pendingApprovals} icon={<Clock size={24} />} color="warning" trend={{ value: stats.trends.pendingDelta, isUp: false }} />
+        <StatCard title="差旅总次数" value={stats.totalTrips} icon={<BarChart3 size={24} />} color="primary" trend={stats.trends.tripDelta !== 0 ? { value: stats.trends.tripDelta, isUp: stats.trends.tripDelta > 0 } : undefined} />
+        <StatCard title="差旅总费用" value={formatCurrency(stats.totalCost)} icon={<DollarSign size={24} />} color="success" trend={stats.trends.costDelta !== 0 ? { value: stats.trends.costDelta, isUp: stats.trends.costDelta > 0 } : undefined} />
+        <StatCard title="待审批数" value={stats.pendingApprovals} icon={<Clock size={24} />} color="warning" trend={stats.trends.pendingDelta !== 0 ? { value: stats.trends.pendingDelta, isUp: stats.trends.pendingDelta > 0 } : undefined} />
         <StatCard title="审批通过率" value={`${stats.approvalRate}%`} icon={<CheckCircle size={24} />} color="primary" description={`平均审批 ${stats.avgApprovalTime} 小时`} />
       </div>
 

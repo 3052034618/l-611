@@ -21,7 +21,7 @@ export default function StatCard({ title, value, icon, trend, description, color
         <div>
           <p className="text-sm text-neutral-500 mb-1">{title}</p>
           <p className="text-2xl font-bold text-neutral-700 num-text">{value}</p>
-          {trend && (
+          {trend && trend.value !== 0 && (
             <div className={`flex items-center gap-1 mt-2 text-xs ${trend.isUp ? 'text-success-500' : 'text-danger-500'}`}>
               <span>{trend.isUp ? '↑' : '↓'}</span>
               <span>{Math.abs(trend.value)}%</span>

@@ -75,6 +75,7 @@ export interface Flight {
   airline: string;
   airlineLogo?: string;
   flightNo: string;
+  date?: string;
   departure: string;
   departureAirport: string;
   arrival: string;

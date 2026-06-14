@@ -76,6 +76,31 @@ export default function ReportCenter() {
     return approvals.filter(a => tripIds.includes(a.tripId));
   }, [approvals, monthTrips]);
 
+  const prevMonthRange = useMemo(() => {
+    const idx = monthOptions.findIndex(m => m.value === selectedMonth);
+    return idx >= 0 && idx < monthOptions.length - 1 ? monthOptions[idx + 1] : null;
+  }, [monthOptions, selectedMonth]);
+
+  const prevMonthTrips = useMemo(() => {
+    if (!prevMonthRange) return [];
+    let result = trips.filter(t => {
+      const td = new Date(t.createdAt);
+      return td >= prevMonthRange.start && td <= prevMonthRange.end;
+    });
+    if (deptUserIds) result = result.filter(t => deptUserIds.includes(t.userId));
+    return result;
+  }, [trips, prevMonthRange, deptUserIds]);
+
+  const prevMonthReimbursements = useMemo(() => {
+    if (!prevMonthRange) return [];
+    let result = reimbursements.filter(r => {
+      const rd = new Date(r.submittedAt);
+      return rd >= prevMonthRange.start && rd <= prevMonthRange.end;
+    });
+    if (deptUserIds) result = result.filter(r => deptUserIds.includes(r.userId));
+    return result;
+  }, [reimbursements, prevMonthRange, deptUserIds]);
+
   const report = useMemo(() => {
     const totalTrips = monthTrips.length;
     const totalCost = monthTrips.reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0);
@@ -138,6 +163,15 @@ export default function ReportCenter() {
       autoApprovalRate = Math.round((monthReimbursements.filter(r => r.status === 'auto_approved').length / monthReimbursements.length) * 100);
     }
 
+    const prevTotalTrips = prevMonthTrips.length;
+    const prevTotalCost = prevMonthTrips.reduce((s, t) => s + (t.actualCost || t.estimatedCost), 0);
+    const prevTotalSavings = Math.round(prevTotalCost * 0.14);
+
+    const calcDelta = (current: number, previous: number): number | null => {
+      if (previous === 0) return current > 0 ? null : null;
+      return Math.round(((current - previous) / previous) * 1000) / 10;
+    };
+
     return {
       totalTrips,
       totalCost,
@@ -152,8 +186,14 @@ export default function ReportCenter() {
         autoApprovalRate,
         avgApprovalTime,
       },
+      trends: {
+        tripDelta: calcDelta(totalTrips, prevTotalTrips),
+        costDelta: calcDelta(totalCost, prevTotalCost),
+        savingsDelta: calcDelta(totalSavings, prevTotalSavings),
+        approvalDelta: null,
+      },
     };
-  }, [monthTrips, monthReimbursements, monthApprovals, departments, budgets, users, selectedDept]);
+  }, [monthTrips, monthReimbursements, monthApprovals, departments, budgets, users, selectedDept, prevMonthTrips, prevMonthReimbursements]);
 
   const buildReportCSV = (): string => {
     const lines: string[] = [];
@@ -492,7 +532,13 @@ ${monthReimbursements.slice(0, 50).map(r => {
             <span className="text-sm text-neutral-500">总出差次数</span>
           </div>
           <div className="text-2xl font-bold text-neutral-700 num-text">{report.totalTrips}</div>
-          <div className="text-xs text-success-500 mt-1">↑ 12.3% 环比增长</div>
+          {report.trends.tripDelta !== null ? (
+            <div className={`text-xs mt-1 ${report.trends.tripDelta > 0 ? 'text-success-500' : report.trends.tripDelta < 0 ? 'text-danger-500' : 'text-neutral-400'}`}>
+              {report.trends.tripDelta > 0 ? '↑' : report.trends.tripDelta < 0 ? '↓' : ''} {Math.abs(report.trends.tripDelta)}% 环比{report.trends.tripDelta > 0 ? '增长' : report.trends.tripDelta < 0 ? '下降' : '持平'}
+            </div>
+          ) : (
+            <div className="text-xs text-neutral-400 mt-1">暂无环比数据</div>
+          )}
         </div>
         
         <div className="card p-5">
@@ -503,7 +549,13 @@ ${monthReimbursements.slice(0, 50).map(r => {
             <span className="text-sm text-neutral-500">总差旅费用</span>
           </div>
           <div className="text-2xl font-bold text-neutral-700 num-text">{formatCurrency(report.totalCost)}</div>
-          <div className="text-xs text-success-500 mt-1">↑ 8.7% 环比增长</div>
+          {report.trends.costDelta !== null ? (
+            <div className={`text-xs mt-1 ${report.trends.costDelta > 0 ? 'text-success-500' : report.trends.costDelta < 0 ? 'text-danger-500' : 'text-neutral-400'}`}>
+              {report.trends.costDelta > 0 ? '↑' : report.trends.costDelta < 0 ? '↓' : ''} {Math.abs(report.trends.costDelta)}% 环比{report.trends.costDelta > 0 ? '增长' : report.trends.costDelta < 0 ? '下降' : '持平'}
+            </div>
+          ) : (
+            <div className="text-xs text-neutral-400 mt-1">暂无环比数据</div>
+          )}
         </div>
         
         <div className="card p-5">
@@ -529,7 +581,7 @@ ${monthReimbursements.slice(0, 50).map(r => {
           <div className="text-2xl font-bold text-neutral-700 num-text">
             {report.approvalEfficiency.avgApprovalTime}<span className="text-sm font-normal ml-1">小时</span>
           </div>
-          <div className="text-xs text-success-500 mt-1">↓ 15.2% 较上月</div>
+          <div className="text-xs text-neutral-400 mt-1">平均审批耗时</div>
         </div>
       </div>
 
@@ -647,7 +699,13 @@ ${monthReimbursements.slice(0, 50).map(r => {
               {formatCurrency(report.savings.totalSavings)}
             </div>
             <div className="text-sm text-neutral-600 mt-2">总节约金额</div>
-            <div className="text-xs text-neutral-400 mt-1">较上月增长 18.5%</div>
+            {report.trends.savingsDelta !== null ? (
+              <div className={`text-xs mt-1 ${report.trends.savingsDelta > 0 ? 'text-success-500' : report.trends.savingsDelta < 0 ? 'text-danger-500' : 'text-neutral-400'}`}>
+                较上月{report.trends.savingsDelta > 0 ? '增长' : report.trends.savingsDelta < 0 ? '下降' : '持平'} {Math.abs(report.trends.savingsDelta)}%
+              </div>
+            ) : (
+              <div className="text-xs text-neutral-400 mt-1">暂无环比数据</div>
+            )}
           </div>
         </div>
       </div>
