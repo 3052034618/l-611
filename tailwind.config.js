@@ -1,0 +1,101 @@
+/** @type {import('tailwindcss').Config} */
+
+export default {
+  darkMode: "class",
+  content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        primary: {
+          50: '#E8F3FF',
+          100: '#B9DCFF',
+          200: '#7CB7FF',
+          300: '#4096FF',
+          400: '#1677FF',
+          500: '#165DFF',
+          600: '#0E42D2',
+          700: '#0A2EA6',
+          800: '#061F7A',
+          900: '#031452',
+        },
+        success: {
+          50: '#E8FFFB',
+          100: '#B5F5EC',
+          200: '#72E5D5',
+          300: '#36CFC9',
+          400: '#18C2B5',
+          500: '#0FC6C2',
+          600: '#0AA69E',
+          700: '#067E78',
+          800: '#035653',
+          900: '#012F2D',
+        },
+        warning: {
+          50: '#FFF7E6',
+          100: '#FFE4A6',
+          200: '#FFCD66',
+          300: '#FFB524',
+          400: '#FF9A00',
+          500: '#FF7D00',
+          600: '#D95F00',
+          700: '#AD4400',
+          800: '#7A2E00',
+          900: '#471A00',
+        },
+        danger: {
+          50: '#FFECE8',
+          100: '#FFCDC2',
+          200: '#FF9C8C',
+          300: '#FF6B5B',
+          400: '#F53F3F',
+          500: '#CB2634',
+          600: '#A8172E',
+          700: '#820927',
+          800: '#5B001F',
+          900: '#350014',
+        },
+        neutral: {
+          50: '#F7F8FA',
+          100: '#F2F3F5',
+          200: '#E5E6EB',
+          300: '#C9CDD4',
+          400: '#86909C',
+          500: '#4E5969',
+          600: '#272E3B',
+          700: '#1D2129',
+          800: '#000000',
+        },
+      },
+      boxShadow: {
+        card: '0 2px 8px 0 rgba(29, 33, 41, 0.06)',
+        cardHover: '0 6px 16px 0 rgba(29, 33, 41, 0.08)',
+        modal: '0 8px 24px 0 rgba(29, 33, 41, 0.12)',
+      },
+      animation: {
+        'fade-in': 'fadeIn 0.3s ease-out',
+        'slide-up': 'slideUp 0.3s ease-out',
+        'slide-right': 'slideRight 0.3s ease-out',
+        'pulse-soft': 'pulseSoft 2s infinite',
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        slideUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideRight: {
+          '0%': { opacity: '0', transform: 'translateX(12px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        pulseSoft: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.6' },
+        },
+      },
+    },
+  },
+  plugins: [],
+};

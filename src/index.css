@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color: #1D2129;
+  background-color: #F7F8FA;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F2F3F5;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C9CDD4;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #86909C;
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary-500 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 hover:bg-primary-600 hover:shadow-md active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply bg-white text-neutral-600 px-4 py-2 rounded-lg font-medium border border-neutral-200 transition-all duration-200 hover:bg-neutral-50 hover:border-neutral-300;
+  }
+  
+  .btn-success {
+    @apply bg-success-500 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 hover:bg-success-600 hover:shadow-md;
+  }
+  
+  .btn-danger {
+    @apply bg-danger-400 text-white px-4 py-2 rounded-lg font-medium transition-all duration-200 hover:bg-danger-500 hover:shadow-md;
+  }
+  
+  .card {
+    @apply bg-white rounded-xl shadow-card p-6 transition-all duration-300 hover:shadow-cardHover;
+  }
+  
+  .input-field {
+    @apply w-full px-3 py-2 border border-neutral-200 rounded-lg text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 hover:border-neutral-300;
+  }
+  
+  .label-text {
+    @apply text-sm font-medium text-neutral-600 mb-1.5 block;
+  }
+  
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+  
+  .badge-primary {
+    @apply badge bg-primary-50 text-primary-500;
+  }
+  
+  .badge-success {
+    @apply badge bg-success-50 text-success-500;
+  }
+  
+  .badge-warning {
+    @apply badge bg-warning-50 text-warning-500;
+  }
+  
+  .badge-danger {
+    @apply badge bg-danger-50 text-danger-500;
+  }
+  
+  .badge-neutral {
+    @apply badge bg-neutral-100 text-neutral-500;
+  }
+}
+
+.num-text {
+  font-variant-numeric: tabular-nums;
+  font-family: "SF Mono", "Monaco", "Inconsolata", "Fira Mono", "Droid Sans Mono", "Source Code Pro", monospace;
+}
+
+.gradient-bg {
+  background: linear-gradient(135deg, #165DFF 0%, #4096FF 50%, #0FC6C2 100%);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
